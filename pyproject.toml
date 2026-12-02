@@ -1,0 +1,41 @@
+[project]
+name = "repricer"
+version = "0.1.0"
+description = "Ozon repricer: deterministic price engine + Google Sheets config + Telegram bot + Claude Code (subscription) assistant"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "httpx>=0.27",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "sqlalchemy>=2.0.30",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.1",
+    "apscheduler>=3.10,<4",
+    "gspread>=6.1",
+    "google-auth>=2.29",
+    "aiogram>=3.7",
+    "tzdata>=2024.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "respx>=0.21",
+    "hypothesis>=6.100",
+    "freezegun>=1.5",
+    "ruff>=0.5",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = ["app/db/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
