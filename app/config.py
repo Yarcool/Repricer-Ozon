@@ -29,8 +29,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     # Ozon
-    ozon_client_id: SecretStr
-    ozon_api_key: SecretStr
+    ozon_client_id: SecretStr = SecretStr("")
+    ozon_api_key: SecretStr = SecretStr("")
     ozon_base_url: str = "https://api-seller.ozon.ru"
     ozon_rps: float = Field(20.0, description="Own cap, below Ozon's 50 rps per Client-Id")
     ozon_max_price_updates_per_hour: int = Field(10, description="Ozon: <=10 price updates/hour/product")
