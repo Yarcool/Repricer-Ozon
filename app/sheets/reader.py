@@ -114,6 +114,12 @@ class GlobalSettings:
     anomaly: Decimal = Decimal("0.30")
     min_delta_rub: Decimal = Decimal(1)
     min_delta_pct: Decimal = Decimal("0.005")
+    acquiring_pct: Decimal = Decimal("0.013")
+    packaging_pct: Decimal = Decimal("0.02")
+    losses_pct: Decimal = Decimal("0.05")
+    returns_pct: Decimal = Decimal("0.12")
+    default_drr: Decimal = Decimal("0.15")
+    default_buyout: Decimal = Decimal(1)
     set_min_price: bool = True
     old_price_lt400_rub: Decimal = Decimal(20)
     old_price_mid_pct: Decimal = Decimal("0.05")
@@ -135,6 +141,11 @@ class MarginRow:
     scheme: Scheme
     target_margin: Decimal | None
     min_margin: Decimal | None
+    storage: Decimal = Decimal(0)
+    drr: Decimal | None = None
+    buyout: Decimal | None = None
+    role: str = ""
+    abc: str = ""
 
     @property
     def own_costs(self) -> Decimal | None:
@@ -294,6 +305,11 @@ def read_config(backend: SheetBackend) -> SheetConfig:
                 scheme=p_enum(r.get("scheme"), Scheme, gs.default_scheme),
                 target_margin=p_pct(r.get("target_margin")),
                 min_margin=p_pct(r.get("min_margin")),
+                storage=p_num(r.get("storage")) or Decimal(0),
+                drr=p_pct(r.get("drr")),
+                buyout=p_pct(r.get("buyout")),
+                role=p_text(r.get("role")),
+                abc=p_text(r.get("abc")),
             )
 
         m = _guard(err, MARGIN, i, mk)

@@ -3,10 +3,15 @@
 Single source of truth for the margin floor. The Google Sheet formulas mirror this file
 (see sheets/template.py: MIN_PRICE_FORMULA) for display only; the engine never trusts the sheet value.
 
-Model (per unit, price p):
-    payout     = p * (1 - k - a - tr) - L          k: Ozon sales commission, a: acquiring rate,
-                                                    tr: tax on revenue (УСН 6%, VAT part), L: logistics ₽
-    profit     = (1 - tp) * (payout - E)            E: own costs ₽, tp: tax on profit (УСН 15%)
+Model (per unit, price p) — follows the owner's unit-economics file (FromKorea, 2026-12-03):
+    payout     = p * (1 - k - r - tr) - L          k: Ozon sales commission (per scheme)
+                                                    r: other price-proportional costs = acquiring + packaging%
+                                                       + losses % + advertising (DRR / buyout share)
+                                                    tr: tax on revenue (УСН 6%, VAT part)
+                                                    L: ₽ per unit = logistics + last mile [+ FBS processing]
+                                                       + returns (% of logistics) + storage
+    profit     = (1 - tp) * (payout - E)            E: own costs ₽ (cost + fixed packaging + inbound + other)
+                                                    tp: tax on profit (УСН 15%); a loss is not taxed
     margin     = profit / p
 Solving profit = m * p for p:
     p(m) = (1 - tp) * (L + E) / ((1 - tp) * (1 - k - a - tr) - m)
@@ -61,7 +66,7 @@ class UnitInputs:
     scheme: Scheme
     fbo: OzonCosts
     fbs: OzonCosts
-    acquiring_rate: Decimal  # fraction
+    price_rate: Decimal  # r: acquiring + packaging% + losses% + ads, fraction of price
 
 
 def _schemes(u: UnitInputs) -> list[OzonCosts]:
@@ -70,7 +75,7 @@ def _schemes(u: UnitInputs) -> list[OzonCosts]:
 
 def profit(price: Decimal, u: UnitInputs, costs: OzonCosts) -> Decimal:
     tr, tp = TAX_PARAMS[u.tax]
-    payout = price * (D1 - costs.commission - u.acquiring_rate - tr) - costs.logistics
+    payout = price * (D1 - costs.commission - u.price_rate - tr) - costs.logistics
     base = payout - u.own_costs
     # Loss is not taxed (УСН 15 minimum tax 1% is annual and ignored per unit).
     return base * (D1 - tp) if base > 0 else base
@@ -90,10 +95,10 @@ def price_for_margin(m: Decimal, u: UnitInputs) -> Decimal:
     for c in _schemes(u):
         if m < 0:
             # Negative target: loss is untaxed, so solve without the profit tax.
-            den = D1 - c.commission - u.acquiring_rate - tr - m
+            den = D1 - c.commission - u.price_rate - tr - m
             num = c.logistics + u.own_costs
         else:
-            den = (D1 - tp) * (D1 - c.commission - u.acquiring_rate - tr) - m
+            den = (D1 - tp) * (D1 - c.commission - u.price_rate - tr) - m
             num = (D1 - tp) * (c.logistics + u.own_costs)
         if den <= 0:
             return IMPOSSIBLE
@@ -102,8 +107,10 @@ def price_for_margin(m: Decimal, u: UnitInputs) -> Decimal:
 
 
 def logistics_fbo(c) -> Decimal:
+    """Ozon FBO ₽ per unit: max trunk logistics + last mile."""
     return c.fbo_direct_flow_trans_max_amount + c.fbo_deliv_to_customer_amount
 
 
 def logistics_fbs(c) -> Decimal:
+    """Ozon FBS ₽ per unit: max shipment processing + max trunk logistics + last mile."""
     return c.fbs_first_mile_max_amount + c.fbs_direct_flow_trans_max_amount + c.fbs_deliv_to_customer_amount

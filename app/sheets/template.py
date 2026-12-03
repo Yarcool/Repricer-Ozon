@@ -69,7 +69,7 @@ def _price_formula(row: int, margin_key: str) -> str:
         f"LET(own,{c('cost')}+{c('packaging')}+{c('inbound')}+{c('other')},tax,{c('tax')},"
         f"trate,IFS({tr},TRUE,0),"
         f'ptax,IFS(tax="{TaxMode.USN6.value}",0,tax="{TaxMode.OSNO_VAT22.value}",0.25,TRUE,0.15),'
-        f"mg,{c(margin_key)},acq,{c('acq')},"
+        f"mg,{c(margin_key)},acq,{c('rate')},"
         f"dfbo,(1-ptax)*(1-{c('k_fbo')}-acq-trate)-mg,dfbs,(1-ptax)*(1-{c('k_fbs')}-acq-trate)-mg,"
         f"pfbo,IF(dfbo<=0,1E9,(1-ptax)*({c('l_fbo')}+own)/dfbo),"
         f"pfbs,IF(dfbs<=0,1E9,(1-ptax)*({c('l_fbs')}+own)/dfbs),"

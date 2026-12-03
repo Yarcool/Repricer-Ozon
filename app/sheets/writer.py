@@ -48,7 +48,7 @@ class ServiceData:
     k_fbs: Decimal
     l_fbo: Decimal
     l_fbs: Decimal
-    acq: Decimal
+    rate: Decimal
     current_price: Decimal | None = None
     current_margin: Decimal | None = None
 
@@ -98,7 +98,7 @@ def write_service(backend: SheetBackend, items: list[ServiceData], now: datetime
             "k_fbs": it.k_fbs,
             "l_fbo": it.l_fbo,
             "l_fbs": it.l_fbs,
-            "acq": it.acq,
+            "rate": it.rate,
             "svc_updated": stamp,
             "current_price": it.current_price,
             "current_margin": it.current_margin,

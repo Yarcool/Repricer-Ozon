@@ -30,7 +30,7 @@ def test_template_requests_cover_all_dropdowns_and_checkboxes():
 def test_formula_references_right_columns():
     f = template._price_formula(5, "min_margin")
     assert f.startswith('=IF(A5="","",')
-    for key in ("cost", "k_fbo", "k_fbs", "l_fbo", "l_fbs", "acq", "scheme", "tax", "min_margin"):
+    for key in ("cost", "k_fbo", "k_fbs", "l_fbo", "l_fbs", "rate", "scheme", "tax", "min_margin"):
         assert template._c(MARGIN, key, 5) in f
     for t in TaxMode:
         assert t.value in f
@@ -138,7 +138,7 @@ def test_sheet_formula_matches_engine(cost, k, lg, m, tax, scheme):
     r = 2
     vals = {"offer_id": "x", "cost": cost, "packaging": 10, "inbound": 15, "other": 5, "tax": tax.value,
             "scheme": scheme.value, "min_margin": m / 100, "k_fbo": k / 100, "k_fbs": (k + 2) / 100,
-            "l_fbo": lg, "l_fbs": lg + 40, "acq": 0.015}
+            "l_fbo": lg, "l_fbs": lg + 40, "rate": 0.015}
     cells = {template._c(MARGIN, key, r): v for key, v in vals.items()}
     sheet = evaluate(template._price_formula(r, "min_margin"), cells)
     u = UnitInputs(D(cost + 30), tax, scheme, OzonCosts(D(k) / 100, D(lg)), OzonCosts(D(k + 2) / 100, D(lg + 40)),
