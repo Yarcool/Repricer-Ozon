@@ -23,8 +23,12 @@ def test_margin_keeps_price_when_above_floor():
     assert d.min_price == d.margin_floor and d.margin_floor < 3000
 
 
+def immediate():
+    return GlobalSettings(floor_raise_mode="сразу")
+
+
 def test_price_below_floor_is_raised_even_past_step():
-    c = ctx(pi=price_info(price=1200))
+    c = ctx(pi=price_info(price=1200), settings=immediate())
     f = floor_of(c)
     d = decide(c, History())
     assert d.new_price == f and d.new_price > 1200 * D("1.05")  # floor beats the 5% step
@@ -188,7 +192,7 @@ def test_daily_limit():
 
 
 def test_anomaly_needs_approval():
-    c = ctx(pi=price_info(price=1200))  # floor jump is large
+    c = ctx(pi=price_info(price=1200), settings=immediate())  # floor jump is large
     d = decide(c, History(yesterday_price=D(1200)))
     assert d.status == Status.PENDING and d.new_price == floor_of(c)
 
@@ -210,7 +214,7 @@ def test_ceiling_and_manual_floor():
 
 
 def test_ceiling_below_margin_floor_floor_wins():
-    c = ctx(pi=price_info(price=1200), ceiling=D(1000))
+    c = ctx(pi=price_info(price=1200), ceiling=D(1000), settings=immediate())
     assert decide(c, History()).new_price == floor_of(c)
 
 
@@ -234,10 +238,34 @@ def test_never_below_margin_floor(price, cost, k, trunk, target, step, ceiling, 
         return
     final = d.new_price or d.current
     if d.new_price is not None:
-        assert d.new_price >= d.margin_floor
-        assert margin(d.new_price, c.unit.unit) >= D("0.08") - D("1e-9")
+        # never below the floor; a product already below it is never pushed further down
+        assert d.new_price >= min(d.margin_floor, D(price))
+        if d.new_price >= d.margin_floor:
+            assert margin(d.new_price, c.unit.unit) >= D("0.08") - D("1e-9")
         if d.margin_floor <= price:  # step limit holds unless the floor forced a raise
             mrc_floor = 500
             assert abs(d.new_price - price) <= price * D(step) / 100 + 1 or d.new_price in (
                 d.margin_floor, ceiling, manual, mrc_floor)
     assert final > 0
+
+
+# ---------------- owner's rule: gradual raise to the floor, not for products without ads ------
+def test_gradual_raise_one_percent_per_day_with_ads():
+    c = ctx(pi=price_info(price=1200), mr=margin_row(drr=D("0.15")))
+    d = decide(c, History())
+    assert d.new_price == 1212 and d.min_price == 1212  # +1%, min_price never above the price
+    c.price = price_info(price=1212)
+    c.now = NOW.replace(hour=20)
+    assert decide(c, History()).new_price is None  # not again within 24h
+    c.now = NOW.replace(day=4, hour=13)
+    assert decide(c, History()).new_price == 1224
+
+
+def test_no_raise_without_ads_and_never_lower():
+    for drr in (None, D("0.03")):
+        c = ctx(pi=price_info(price=1200), mr=margin_row(drr=drr))
+        d = decide(c, History())
+        assert d.new_price is None and any("без рекламы" in a for a in d.alerts)
+    c = ctx(strategy=StrategyName.RULES, pi=price_info(price=1200), mr=margin_row(drr=None), max_step=D("0.5"))
+    c.rules = [rule(RuleCondition.STOCK_GT, 0, RuleAction.MINUS_PCT, 20)]
+    assert decide(c, History()).new_price is None  # below floor: no further decrease

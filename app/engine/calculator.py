@@ -10,6 +10,7 @@ The margin floor always wins. Prices change only here, never by the AI.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from decimal import Decimal
 from enum import StrEnum
 
@@ -70,6 +71,32 @@ class Decision:
         return "; ".join(self.reasons)
 
 
+STATE_FLOOR_RAISE = "floor_raise_at"
+
+
+def _effective_floor(ctx: ProductContext, d: Decision, floor: Decimal) -> Decimal:
+    """Owner's rule (2026-12-03) for products already below the margin floor:
+    raise gradually (≤1%/day), and never raise products without ads (DRR empty or < 5%).
+    The price is never lowered further in any case."""
+    s, cur = ctx.settings, ctx.current
+    if cur >= floor or s.floor_raise_mode == "сразу":
+        return floor
+    drr = ctx.margin_row.drr if ctx.margin_row else None
+    if drr is None or drr < s.no_raise_drr_below:
+        d.reasons.append(f"ниже пола маржи {floor}, но ДРР < {s.no_raise_drr_below:.0%} — не поднимаем")
+        d.alerts.append(f"ниже пола маржи ({floor}), без рекламы — цену не поднимаем")
+        return cur
+    last = ctx.state.get(STATE_FLOOR_RAISE)
+    if last and ctx.now - datetime.fromisoformat(last) < timedelta(hours=24):
+        d.reasons.append(f"ниже пола маржи {floor}: следующий подъём не раньше чем через сутки")
+        return cur
+    target = min(floor, guards.round_rub(cur * (1 + s.floor_raise_daily_pct)))
+    if target > cur:
+        ctx.state[STATE_FLOOR_RAISE] = ctx.now.isoformat()
+        d.reasons.append(f"ниже пола маржи {floor}: поднимаем на {s.floor_raise_daily_pct:.0%} в сутки")
+    return target
+
+
 def decide(ctx: ProductContext, hist: History, hourly_limit: int = 10) -> Decision:
     s, row = ctx.settings, ctx.strategy
     cur = ctx.current
@@ -127,15 +154,18 @@ def decide(ctx: ProductContext, hist: History, hourly_limit: int = 10) -> Decisi
             d.reasons.append(f"ограничено шагом/суточным лимитом (хотели {guards.round_rub(proposed)})")
 
     # --- bounds: margin floor always wins ------------------------------------------------------
-    price, bound = guards.apply_bounds(price, floor, mrc_floor, row.floor, row.ceiling)
+    eff_floor = _effective_floor(ctx, d, floor)
+    price, bound = guards.apply_bounds(price, eff_floor, mrc_floor, row.floor, row.ceiling)
     if bound:
         d.reasons.append(f"сработал {bound}")
-    if bound == "пол маржи" and proposed < floor:
+    if bound == "пол маржи" and proposed < eff_floor and cur >= floor:
         d.floor_hit = True
         d.alerts.append(f"упёрся в пол маржи {floor} (хотели {guards.round_rub(proposed)})")
     price = guards.round_rub(price)
-    if price < floor:  # rounding must never cross the floor
-        price = floor
+    if price < eff_floor:  # rounding must never cross the floor
+        price = eff_floor
+    if d.min_price is not None:
+        d.min_price = min(d.min_price, price)  # Ozon min_price may not exceed the price
 
     d.margin_after = margin(price, unit)
     if guards.below_min_delta(cur, price, s):

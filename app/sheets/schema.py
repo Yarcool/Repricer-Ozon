@@ -266,7 +266,7 @@ SETTINGS_ITEMS: tuple[Setting, ...] = (
     Setting("packaging_pct", "Упаковка и прочие затраты, % от цены", "0.02", Kind.PCT),
     Setting("losses_pct", "Потери, % от цены", "0.05", Kind.PCT),
     Setting("returns_pct", "Возвраты/отмены, % от логистики", "0.12", Kind.PCT),
-    Setting("default_drr", "ДРР по умолчанию, %", "0.15", Kind.PCT, note="Если у товара ДРР не заполнена"),
+    Setting("default_drr", "ДРР по умолчанию, %", "0", Kind.PCT, note="Если у товара ДРР не заполнена"),
     Setting(
         "default_buyout",
         "% выкупа по умолчанию",
@@ -290,6 +290,17 @@ SETTINGS_ITEMS: tuple[Setting, ...] = (
     ),
     Setting(
         "mrc_disable_auto_actions", "Для товаров с МРЦ выключать автоприменение акций", "TRUE", Kind.BOOL
+    ),
+    Setting(
+        "floor_raise_mode", "Если цена ниже пола маржи", "постепенно", Kind.ENUM, ("постепенно", "сразу")
+    ),
+    Setting("floor_raise_daily_pct", "Подъём к полу: не больше, % в сутки", "0.01", Kind.PCT),
+    Setting(
+        "no_raise_drr_below",
+        "Не поднимать к полу, если ДРР товара меньше, %",
+        "0.05",
+        Kind.PCT,
+        note="Пустая ДРР = рекламы нет = не поднимаем",
     ),
     Setting("set_min_price", "Ставить мин. цену по марже в min_price Ozon", "TRUE", Kind.BOOL),
     Setting(

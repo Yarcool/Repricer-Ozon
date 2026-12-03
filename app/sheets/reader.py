@@ -118,11 +118,14 @@ class GlobalSettings:
     packaging_pct: Decimal = Decimal("0.02")
     losses_pct: Decimal = Decimal("0.05")
     returns_pct: Decimal = Decimal("0.12")
-    default_drr: Decimal = Decimal("0.15")
+    default_drr: Decimal = Decimal(0)
     default_buyout: Decimal = Decimal(1)
     default_min_margin: Decimal = Decimal("0.08")
     default_target_margin: Decimal | None = None
     mrc_disable_auto_actions: bool = True
+    floor_raise_mode: str = "постепенно"
+    floor_raise_daily_pct: Decimal = Decimal("0.01")
+    no_raise_drr_below: Decimal = Decimal("0.05")
     set_min_price: bool = True
     old_price_lt400_rub: Decimal = Decimal(20)
     old_price_mid_pct: Decimal = Decimal("0.05")
