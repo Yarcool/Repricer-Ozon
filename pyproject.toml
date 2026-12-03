@@ -40,6 +40,7 @@ extend-exclude = ["app/db/migrations"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501"]
+"app/ai/*" = ["E501"]  # prompt text and action table
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC"]

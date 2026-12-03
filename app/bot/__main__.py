@@ -76,21 +76,19 @@ async def main() -> None:
     notifier = Notifier(db, "", [])  # dedup store only
     sheet_url = f"https://docs.google.com/spreadsheets/d/{s.google_sheet_id}" if s.google_sheet_id else ""
 
-    free_text = None
-    try:  # stage 7: Claude Code assistant (subscription). Optional: the bot works without it.
-        from app.ai.assistant import make_text_handler
+    # stage 7: Claude Code assistant on the subscription. Optional: buttons work without it.
+    from app.ai.assistant import make_assistant
 
-        free_text = make_text_handler(s, db, svc)
-    except ImportError:
-        pass
+    assistant = make_assistant(s, db, svc)
 
     bot = Bot(token)
     dp = Dispatcher()
-    router = build_router(svc, sheet_url, free_text)
     mw = AllowlistMiddleware(set(s.telegram_allowed_user_ids))
-    router.message.outer_middleware(mw)
-    router.callback_query.outer_middleware(mw)
-    dp.include_router(router)
+    dp.message.outer_middleware(mw)
+    dp.callback_query.outer_middleware(mw)
+    if assistant:
+        dp.include_router(assistant.router())
+    dp.include_router(build_router(svc, sheet_url, assistant.handle_text if assistant else None))
     await bot.set_my_commands(COMMANDS)
     report_task = asyncio.create_task(daily_report(bot, svc, notifier, s.telegram_allowed_user_ids))
     log.info("Bot started")

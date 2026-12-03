@@ -108,3 +108,41 @@ def write_service(backend: SheetBackend, items: list[ServiceData], now: datetime
                 cells.append((r, col[k], float(v) if isinstance(v, Decimal) else v))
     backend.update(MARGIN.title, cells)
     return added
+
+
+def _header_map(data: list[list], spec) -> dict[str, int]:
+    header = [p_text(h) for h in (data[0] if data else [])]
+    return {c.key: header.index(c.header) for c in spec.cols if c.header in header}
+
+
+def set_product_cells(backend: SheetBackend, spec, offer_id: str, values: dict) -> int:
+    """Set cells of the row with this offer_id (creates the row if missing). Returns the 0-based row."""
+    data = backend.read(spec.title)
+    col = _header_map(data, spec)
+    oi = col["offer_id"]
+    row = None
+    for i, r in enumerate(data[1:], start=1):
+        if oi < len(r) and p_text(r[oi]) == offer_id:
+            row = i
+            break
+    if row is None:
+        used = [i for i, r in enumerate(data[1:], start=1) if oi < len(r) and p_text(r[oi])]
+        row = (max(used) + 1) if used else 1
+        values = {"offer_id": offer_id, **values}
+    cells = [(row, col[k], float(v) if isinstance(v, Decimal) else v) for k, v in values.items() if k in col]
+    backend.update(spec.title, cells)
+    return row
+
+
+def set_setting(backend: SheetBackend, key: str, value) -> bool:
+    from app.sheets.schema import SETTINGS
+
+    data = backend.read(SETTINGS.title)
+    col = _header_map(data, SETTINGS)
+    for i, r in enumerate(data[1:], start=1):
+        if col["key"] < len(r) and p_text(r[col["key"]]) == key:
+            backend.update(
+                SETTINGS.title, [(i, col["value"], float(value) if isinstance(value, Decimal) else value)]
+            )
+            return True
+    return False
