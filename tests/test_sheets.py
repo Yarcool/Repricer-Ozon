@@ -54,7 +54,7 @@ def test_read_defaults_and_seed():
     assert cfg.settings.mode == Mode.DRY_RUN and cfg.settings.enabled is True
     assert cfg.settings.max_step == D("0.05") and cfg.settings.default_tax == TaxMode.USN15
     s = cfg.strategies["066773"]  # leading zero kept
-    assert s.strategy == StrategyName.MRC and s.mrc == D(1190) and s.active is False
+    assert s.strategy == StrategyName.MARGIN and s.mrc == D(1190) and s.active is False
     assert len(cfg.strategies) == 8
     assert cfg.margins == {}  # formula-only rows are ignored
 

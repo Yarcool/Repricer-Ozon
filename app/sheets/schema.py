@@ -150,7 +150,12 @@ STRATEGIES = SheetSpec(
         Col("offer_id", "offer_id", width=110),
         Col("active", "Активна", Kind.BOOL, width=70),
         Col("strategy", "Стратегия", Kind.ENUM, _opts(StrategyName), width=140),
-        Col("mrc", "МРЦ, ₽", Kind.NUM, note="Для стратегии МРЦ"),
+        Col(
+            "mrc",
+            "МРЦ, ₽",
+            Kind.NUM,
+            note="МРЦ поставщика: цена на сайте не ниже. Действует при любой стратегии",
+        ),
         Col("cross_group", "Группа кросс-цены", width=120),
         Col("rules_on_top", "Правила поверх", Kind.BOOL, width=90),
         Col("schedule_on_top", "Карта цен поверх", Kind.BOOL, width=90),
@@ -268,6 +273,23 @@ SETTINGS_ITEMS: tuple[Setting, ...] = (
         "1",
         Kind.PCT,
         note="Если нет ни ручного значения, ни данных Ozon. Реклама на ед. = цена × ДРР / выкуп",
+    ),
+    Setting(
+        "default_min_margin",
+        "Мин. маржа по умолчанию, %",
+        "0.08",
+        Kind.PCT,
+        note="Если в «Маржа» не заполнена. Пол цены считается по ней",
+    ),
+    Setting(
+        "default_target_margin",
+        "Целевая маржа по умолчанию, %",
+        "",
+        Kind.PCT,
+        note="Пусто = «Маржинальность» только держит пол, цену вверх не тянет",
+    ),
+    Setting(
+        "mrc_disable_auto_actions", "Для товаров с МРЦ выключать автоприменение акций", "TRUE", Kind.BOOL
     ),
     Setting("set_min_price", "Ставить мин. цену по марже в min_price Ozon", "TRUE", Kind.BOOL),
     Setting(

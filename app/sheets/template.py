@@ -220,9 +220,9 @@ def initial_values(spec: SheetSpec) -> list[list]:
             row: list = [""] * len(spec.cols)
             row[spec.col_index("offer_id")] = oid
             row[spec.col_index("active")] = False
-            row[spec.col_index("strategy")] = StrategyName.MRC.value
+            row[spec.col_index("strategy")] = StrategyName.MARGIN.value
             row[spec.col_index("mrc")] = mrc
-            row[spec.col_index("comment")] = "МРЦ из ТЗ, проверить и включить"
+            row[spec.col_index("comment")] = "МРЦ поставщика — страховка. Проверить и включить"
             rows.append(row)
     elif spec is SETTINGS:
         for s in SETTINGS_ITEMS:
