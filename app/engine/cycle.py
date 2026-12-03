@@ -7,6 +7,7 @@ Only this module sends prices to Ozon, and only values produced by engine/calcul
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from collections import defaultdict
 from collections.abc import Callable
@@ -307,6 +308,20 @@ class Engine:
             )
             hist = History(p24.get(oid), p24.get(oid), hourly.get(oid, 0))
             d = decide(ctx, hist, self.hourly_limit)
+            pst["info"] = json.dumps(
+                {
+                    "ts": now.isoformat(),
+                    "strategy": d.strategy,
+                    "price": str(d.current),
+                    "new": str(d.new_price) if d.new_price is not None else None,
+                    "status": d.status.value,
+                    "floor": str(d.margin_floor) if d.margin_floor is not None else None,
+                    "margin": f"{d.margin_now:.4f}" if d.margin_now is not None else None,
+                    "reason": d.reason[:500],
+                    "alerts": d.alerts,
+                },
+                ensure_ascii=False,
+            )
             label = f"{oid} {names.get(oid, '')[:40]}".strip()
             new_alerts += [f"{label}: {a}" for a in d.alerts if self._new_alert(oid, a)]
 

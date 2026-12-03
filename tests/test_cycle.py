@@ -164,8 +164,16 @@ async def test_hourly_limit(env):
     set_setting(env.sheet, "mode", "боевой")
     with env.db.session() as s:
         for i in range(10):
-            s.add(PriceChange(offer_id="066773", ts=env.now - timedelta(minutes=5 + i), strategy="x",
-                              old_price=D(3000), new_price=D(3000), status=ChangeStatus.APPLIED))
+            s.add(
+                PriceChange(
+                    offer_id="066773",
+                    ts=env.now - timedelta(minutes=5 + i),
+                    strategy="x",
+                    old_price=D(3000),
+                    new_price=D(3000),
+                    status=ChangeStatus.APPLIED,
+                )
+            )
     await env.engine.run_cycle()
     assert env.fake.imports == []
 
@@ -174,8 +182,15 @@ async def test_approved_anomaly_is_applied_next_cycle(env):
     env.product(target="")  # strategy alone would not move the price
     set_setting(env.sheet, "mode", "боевой")
     with env.db.session() as s:
-        ch = PriceChange(offer_id="066773", ts=env.now, strategy="Маржинальность", old_price=D(3000),
-                         new_price=D(3500), status=ChangeStatus.PENDING, reason="тест")
+        ch = PriceChange(
+            offer_id="066773",
+            ts=env.now,
+            strategy="Маржинальность",
+            old_price=D(3000),
+            new_price=D(3500),
+            status=ChangeStatus.PENDING,
+            reason="тест",
+        )
         s.add(ch)
         s.flush()
         s.add(Approval(change_id=ch.id, decision="approved"))
