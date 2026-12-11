@@ -10,10 +10,11 @@ import base64
 import json
 import os
 from functools import lru_cache
+from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from pydantic import Field, SecretStr, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 MSK = ZoneInfo("Europe/Moscow")
 
@@ -45,7 +46,8 @@ class Settings(BaseSettings):
 
     # Telegram
     telegram_bot_token: SecretStr = SecretStr("")
-    telegram_allowed_user_ids: list[int] = Field(default_factory=list)
+    # NoDecode: "689158475" or "1,2" from env, not JSON (a single number used to crash startup)
+    telegram_allowed_user_ids: Annotated[list[int], NoDecode] = Field(default_factory=list)
 
     # Claude Code (subscription only)
     claude_code_oauth_token: SecretStr = SecretStr("")

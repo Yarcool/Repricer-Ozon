@@ -61,3 +61,12 @@ def test_migrations_match_models(tmp_path):
     assert r.returncode == 0, r.stderr
     tables = set(inspect(make_engine(url)).get_table_names())
     assert set(Base.metadata.tables) <= tables
+
+
+def test_allowed_ids_from_env_single_and_list(monkeypatch):
+    from app.config import Settings
+
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "689158475")
+    assert Settings().telegram_allowed_user_ids == [689158475]
+    monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "1, 2")
+    assert Settings().telegram_allowed_user_ids == [1, 2]

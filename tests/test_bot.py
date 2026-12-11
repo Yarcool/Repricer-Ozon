@@ -23,9 +23,9 @@ async def test_status_card_report_after_cycle(env):  # noqa: F811
     ct = texts.card_text(card)
     assert "Маржа сейчас" in ct and "Стратегия: Маржинальность" in ct and "3000" in ct
     assert [p.offer_id for p in svc.find("товар 066")] == ["066773"]  # by name
-    rep = texts.report_text(svc.changes_since(), svc.names(), 0, "Отчёт")
+    rep = texts.report_text(svc.changes_since(10**5), svc.names(), 0, "Отчёт")  # test clock is fixed
     assert "тест: 1" in rep and "вниз: 1" in rep
-    wb = load_workbook(__import__("io").BytesIO(svc.xlsx()))
+    wb = load_workbook(__import__("io").BytesIO(svc.xlsx(10**5)))
     assert wb.active.max_row == 2
 
 
