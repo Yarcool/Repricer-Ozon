@@ -70,3 +70,13 @@ def test_allowed_ids_from_env_single_and_list(monkeypatch):
     assert Settings().telegram_allowed_user_ids == [689158475]
     monkeypatch.setenv("TELEGRAM_ALLOWED_USER_IDS", "1, 2")
     assert Settings().telegram_allowed_user_ids == [1, 2]
+
+
+def test_pasted_secrets_are_stripped(monkeypatch):
+    from app.config import Settings
+
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123:abc\n")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "  sk-ant-oat01-x \r\n")
+    s = Settings()
+    assert s.telegram_bot_token.get_secret_value() == "123:abc"
+    assert s.claude_code_oauth_token.get_secret_value() == "sk-ant-oat01-x"

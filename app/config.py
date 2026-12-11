@@ -58,6 +58,19 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_file: str = ""  # empty = stdout only (Railway collects stdout)
 
+    @field_validator(
+        "ozon_client_id",
+        "ozon_api_key",
+        "telegram_bot_token",
+        "claude_code_oauth_token",
+        "google_sheet_id",
+        mode="before",
+    )
+    @classmethod
+    def _strip(cls, v):
+        """Values pasted into Railway often carry a trailing newline or spaces."""
+        return v.strip() if isinstance(v, str) else v
+
     @field_validator("database_url")
     @classmethod
     def _normalize_db_url(cls, v: str) -> str:
